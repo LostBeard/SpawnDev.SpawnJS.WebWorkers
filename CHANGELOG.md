@@ -2,6 +2,12 @@
 
 All notable changes to SpawnDev.SpawnJS.WebWorkers.
 
+## 2.2.9 - 2026-12-02 - SpawnDev.SpawnJS 3.0.13
+
+- Depends on SpawnDev.SpawnJS 3.0.13 (was 3.0.12). No code change.
+- SpawnDev.SpawnJS 3.0.13: `Array<T>` is `IEnumerable<T>` (foreach / LINQ in one interop call, a snapshot); ranged
+  `ToArray(start, count)` / `ToList(start, count)` are one JS `slice()` instead of one call per element.
+
 ## 2.2.8 - 2026-11-26 - SpawnDev.SpawnJS 3.0.12
 
 - Depends on SpawnDev.SpawnJS 3.0.12 (was 3.0.10). No code change.
