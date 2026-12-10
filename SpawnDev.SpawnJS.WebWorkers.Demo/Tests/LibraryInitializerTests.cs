@@ -7,13 +7,13 @@ namespace SpawnDev.SpawnJS.WebWorkers.Demo.Tests
     /// WasmBundlerFriendlyBootConfig, dotnet.js imports the initializer statically from <c>_content/&lt;PackageId&gt;/</c>; the
     /// build bundle staged it at the wwwroot root instead, so the build failed with "statically imports 1 file(s) that were
     /// not produced by this build" (Lore, SpawnGen, with SpawnDev.Blazor.BootRecovery; fixed in 2.2.10). The Demo references
-    /// Tests/WorkersInitializerRcl, whose initializer counts its two hooks.
+    /// Tests/InitializerRcl, whose initializer counts its two hooks.
     /// </summary>
     public class LibraryInitializerTests(WebWorkerService webWorkerService)
     {
         const int ReadyTimeoutMs = 8000;
 
-        /// <summary>"configLoaded,ready" counters of WorkersInitializerRcl's initializer in this instance.</summary>
+        /// <summary>"configLoaded,ready" counters of InitializerRcl's initializer in this instance.</summary>
         public static string InitializerCounts()
         {
             var js = SpawnJSRuntime.Instance!;

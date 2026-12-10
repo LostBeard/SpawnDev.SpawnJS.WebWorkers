@@ -39,8 +39,8 @@
 	</ItemGroup>
 
 	<Import Project="..\SpawnDev.SpawnJS.WebWorkers\build\SpawnDev.SpawnJS.WebWorkers.targets" Condition=" '$(Configuration)' == 'Debug' " />
-	<!-- An RCL with a JS initializer: the bundle must stage it under _content/WorkersInitializerRcl/ (LibraryInitializerTests). -->
+	<!-- An RCL with a JS initializer: the bundle must stage it under _content/InitializerRcl/ (LibraryInitializerTests). -->
 	<ItemGroup>
-		<ProjectReference Include="..\Tests\WorkersInitializerRcl\WorkersInitializerRcl.csproj" />
+		<ProjectReference Include="..\Tests\InitializerRcl\InitializerRcl.csproj" />
 	</ItemGroup>
 </Project>

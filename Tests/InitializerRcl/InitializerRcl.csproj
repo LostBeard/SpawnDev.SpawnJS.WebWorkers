@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<!-- A Razor class library whose only content is a JS initializer (wwwroot/InitializerRcl.lib.module.js). The Demo
+	     references it: with WasmBundlerFriendlyBootConfig, dotnet.js imports the initializer statically from
+	     _content/InitializerRcl/, so the bundle must stage package / RCL static web assets under their base path
+	     (2.2.10; Lore: SpawnDev.Blazor.BootRecovery broke the bundle). LibraryInitializerTests check it ran.
+	     Its name sorts BEFORE the Demo's on purpose: an RCL project reference copies its *.staticwebassets.runtime.json into
+	     the app's bin and WasmAppHost serves from the alphabetically first one (every URL 404s). The Demo's
+	     runtimeconfig.template.json names its mainAssembly, which fixes that; this name keeps the fix exercised. -->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+</Project>

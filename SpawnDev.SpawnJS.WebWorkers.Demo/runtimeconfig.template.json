@@ -1,0 +1,6 @@
+{
+  "wasmHostProperties": {
+    "mainAssembly": "SpawnDev.SpawnJS.WebWorkers.Demo.dll",
+    "perHostConfig": [ { "name": "browser", "host": "browser" } ]
+  }
+}
