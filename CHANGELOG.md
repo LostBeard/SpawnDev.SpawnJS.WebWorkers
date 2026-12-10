@@ -4,6 +4,11 @@ All notable changes to SpawnDev.SpawnJS.WebWorkers.
 
 ## 2.2.10 - unreleased
 
+- **FIX: an app referencing a package with a JS initializer (`*.lib.module.js`) failed to build the bundle** ("statically
+  imports 1 file(s) that were not produced by this build", Lore with SpawnDev.Blazor.BootRecovery). The build bundle staged
+  each static web asset at its RelativePath, without its BasePath (`_content/<PackageId>/`), where dotnet.js imports a
+  package's initializer from. Publish was not affected. Tests `LibraryInitializerTests` (the Demo references
+  Tests/WorkersInitializerRcl: its initializer ran once in the window and once in a worker); the build failed before the fix.
 - **NEW: `SpawnJSBootHook`** (MSBuild property): a JS module of the app (project-relative path) exporting
   `configureBoot(builder, info)`. The bundle imports it into `main.classic.js` / `main.module.js` and calls it before the .Net
   runtime is created, in the window and in every dedicated / shared / service worker that boots the bundle, so an app can

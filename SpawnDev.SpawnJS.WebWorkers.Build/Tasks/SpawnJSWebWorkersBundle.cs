@@ -153,7 +153,12 @@ namespace SpawnDev.SpawnJS.WebWorkers.Build.Tasks
                                            $"'{asset.GetMetadata("OriginalItemSpec")}'); it was NOT staged for the bundle.");
                             continue;
                         }
-                        var dest = Path.Combine(wwwroot, resolved.Replace('/', Path.DirectorySeparatorChar));
+                        // A package / RCL asset's RelativePath is relative to its BasePath (_content/<PackageId>), which
+                        // dotnet.js imports it from: a JS initializer (*.lib.module.js) staged without it was "not produced
+                        // by this build" (Lore: SpawnDev.Blazor.BootRecovery). The app's own assets have BasePath "/".
+                        var basePath = (asset.GetMetadata("BasePath") ?? "").Replace('\\', '/').Trim('/');
+                        var staged = basePath.Length == 0 ? resolved : basePath + "/" + resolved;
+                        var dest = Path.Combine(wwwroot, staged.Replace('/', Path.DirectorySeparatorChar));
                         Directory.CreateDirectory(Path.GetDirectoryName(dest));
                         File.Copy(src, dest, true);
                     }
@@ -350,7 +355,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.Build.Tasks
                     if (string.IsNullOrEmpty(rel)) continue;
                     var relLower = rel.Replace('\\', '/').ToLowerInvariant();
                     if (!(relLower.StartsWith("_framework/") || relLower.EndsWith(".lib.module.js"))) continue;
-                    sigs.Add(rel + "|" + a.GetMetadata("Fingerprint"));
+                    sigs.Add(a.GetMetadata("BasePath") + "|" + rel + "|" + a.GetMetadata("Fingerprint"));
                 }
                 sigs.Sort(StringComparer.Ordinal);
                 foreach (var s in sigs) sb.Append(s).Append('\n');
