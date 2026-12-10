@@ -95,6 +95,12 @@
 	     server/test project is not on the WASM SDK, and neither has one, so they must NOT bundle),
 	     and not an IDE design-time / intellisense build. This makes RCLs that merely reference WebWorkers skip
 	     the rollup automatically - no per-library opt-out flag required. -->
+	<!-- SpawnJSBootHook: a JS module (project-relative or absolute) exporting configureBoot(builder, info), bundled into
+	     main.classic.js / main.module.js and called before the runtime is created, in the window and every worker. -->
+	<PropertyGroup Condition="'$(SpawnJSBootHook)' != ''">
+		<_SpawnJSBootHookFullPath>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(SpawnJSBootHook)'))))</_SpawnJSBootHookFullPath>
+	</PropertyGroup>
+
 	<PropertyGroup>
 		<_SpawnJSWebWorkersBundleEnabled Condition="'$(SpawnJSWebWorkersClassicBundle)' == 'true' AND '$(_SpawnJSWebWorkersIsWasmApp)' == 'true' AND '$(DesignTimeBuild)' != 'true' AND '$(BuildingForLiveUnitTesting)' != 'true'">true</_SpawnJSWebWorkersBundleEnabled>
 	</PropertyGroup>
@@ -114,7 +120,8 @@
 			BundleFromAssets="@(StaticWebAsset)"
 			OutputDir="$(IntermediateOutputPath)spawnjs-bundle\build\out"
 			StagingDir="$(IntermediateOutputPath)spawnjs-bundle\build\stage"
-			PackageContentDir="$(_SpawnJSWebWorkersBuildContentDir)">
+			PackageContentDir="$(_SpawnJSWebWorkersBuildContentDir)"
+			BootHook="$(_SpawnJSBootHookFullPath)">
 			<Output TaskParameter="BundleFiles" ItemName="_SpawnJSBundleFile" />
 		</SpawnJSWebWorkersBundle>
 
@@ -148,7 +155,8 @@
 			SourceWwwroot="$(PublishDir)wwwroot"
 			OutputDir="$(PublishDir)wwwroot"
 			StagingDir="$(IntermediateOutputPath)spawnjs-bundle\publish\stage"
-			PackageContentDir="$(_SpawnJSWebWorkersBuildContentDir)" />
+			PackageContentDir="$(_SpawnJSWebWorkersBuildContentDir)"
+			BootHook="$(_SpawnJSBootHookFullPath)" />
 	</Target>
 
 	<!-- PUBLISH-ONLY, opt-in: rename _framework (and optionally _content) so the published app can run where

@@ -16,6 +16,8 @@
 		<CompressionEnabled>false</CompressionEnabled>
 		<PublishTrimmed>false</PublishTrimmed>
 		<RunAOTCompilation>false</RunAOTCompilation>
+		<!-- BootHookTests: configureBoot runs in the window and every worker (2.2.10; a package without it ignores this). -->
+		<SpawnJSBootHook>boot-hook.js</SpawnJSBootHook>
 	</PropertyGroup>
 
 	<ItemGroup Condition=" '$(Configuration)' == 'Debug' ">

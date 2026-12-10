@@ -2,6 +2,17 @@
 
 All notable changes to SpawnDev.SpawnJS.WebWorkers.
 
+## 2.2.10 - unreleased
+
+- **NEW: `SpawnJSBootHook`** (MSBuild property): a JS module of the app (project-relative path) exporting
+  `configureBoot(builder, info)`. The bundle imports it into `main.classic.js` / `main.module.js` and calls it before the .Net
+  runtime is created, in the window and in every dedicated / shared / service worker that boots the bundle, so an app can
+  install a resource loader (`builder.withResourceLoader(...)`) or any other dotnet.js builder option for every scope at once.
+  `info` = `{ scope, isServiceWorker, defaultResourceLoader }` (`defaultResourceLoader`: the ServiceWorker cache-first loader,
+  which the hook's own loader replaces). Asked by Lore (SpawnGen): boot files kept only as `.gz` on a host that serves them
+  uncompressed, an integrity check of the inflated bytes, one retry past the HTTP cache. A hook path that does not exist fails
+  the build. Tests `BootHookTests` (window + dedicated worker; red-checked with the call disabled); suite 21/0, published 21/0.
+
 ## 2.2.9 - 2026-12-02 - SpawnDev.SpawnJS 3.0.13
 
 - Depends on SpawnDev.SpawnJS 3.0.13 (was 3.0.12). No code change.

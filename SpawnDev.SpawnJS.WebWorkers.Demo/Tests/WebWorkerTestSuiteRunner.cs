@@ -27,6 +27,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.Demo.Tests
             typeof(OPFSStreamLayoutTests),
             typeof(SubtleDigestCostTests),
             typeof(WebWorkerReflectionPathTests),
+            typeof(BootHookTests),
         };
 
         /// <summary>

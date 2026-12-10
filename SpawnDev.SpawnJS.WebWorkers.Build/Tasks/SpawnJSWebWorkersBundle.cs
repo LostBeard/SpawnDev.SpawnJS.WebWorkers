@@ -56,6 +56,14 @@ namespace SpawnDev.SpawnJS.WebWorkers.Build.Tasks
         [Required] public string StagingDir { get; set; } = "";
 
         /// <summary>
+        /// Optional: full path of the app's boot hook, a JS module exporting <c>configureBoot(builder, info)</c>
+        /// (<c>SpawnJSBootHook</c>). The bundle imports it and calls it before the .Net runtime is created, in the
+        /// window and in every worker, so an app can install a resource loader (<c>builder.withResourceLoader</c>)
+        /// or any other dotnet.js builder option. Empty: no hook.
+        /// </summary>
+        public string BootHook { get; set; } = "";
+
+        /// <summary>
         /// Extra files that the dotnet.js graph imports from the wwwroot root but that a plain build does not
         /// assemble on disk (RCL *.lib.module.js JS initializers). Copied into SourceWwwroot root before Rollup.
         /// Empty for a publish (the publish wwwroot is already complete).
@@ -94,7 +102,13 @@ namespace SpawnDev.SpawnJS.WebWorkers.Build.Tasks
                 // bundled inputs; for the build case that signature is each asset's RelativePath + Fingerprint
                 // (the fingerprint IS a content hash, so any content change flips the key), for publish it is the
                 // _framework file names + sizes. The stamp lives in obj (StagingDir), never in the shipped output.
-                var cacheKey = ComputeCacheKey(loaderSrc, eventHolderSrc, rollupBundle);
+                var bootHook = string.IsNullOrWhiteSpace(BootHook) ? "" : Path.GetFullPath(BootHook);
+                if (bootHook.Length > 0 && !File.Exists(bootHook))
+                {
+                    Log.LogError($"SpawnJS.WebWorkers bundle: SpawnJSBootHook '{BootHook}' does not exist (expected a JS module exporting configureBoot(builder, info)).");
+                    return false;
+                }
+                var cacheKey = ComputeCacheKey(loaderSrc, eventHolderSrc, rollupBundle) + "boothook:" + bootHook + ":" + HookStat(bootHook) + "\n";
                 var stampFile = Path.Combine(stagingDir, ".spawnjs-bundle.cache");
                 if (File.Exists(classicOut) && File.Exists(moduleOut) && File.Exists(stampFile)
                     && File.ReadAllText(stampFile).Trim() == cacheKey)
@@ -190,6 +204,10 @@ namespace SpawnDev.SpawnJS.WebWorkers.Build.Tasks
                     .Replace("\"./_framework/dotnet.js\"", "\"" + absDotnet + "\"");
                 var stagedLoader = Path.Combine(stagingDir, "loader.js");
                 File.WriteAllText(stagedLoader, loaderText);
+                // The loader always imports ./spawnjs-boot-hook.js: the app's hook re-exported, or a stub without one.
+                File.WriteAllText(Path.Combine(stagingDir, "spawnjs-boot-hook.js"), bootHook.Length > 0
+                    ? "export { configureBoot } from '" + bootHook.Replace('\\', '/') + "';\n"
+                    : "export const configureBoot = undefined;\n");
 
                 // 2c) Fail with a readable message if the app's own boot graph points at files this build did not
                 //     produce, instead of letting Rollup report it as an unresolved import.
@@ -302,6 +320,13 @@ namespace SpawnDev.SpawnJS.WebWorkers.Build.Tasks
         /// RelativePath + Fingerprint for a build (the fingerprint is a content hash), or the _framework file
         /// names + sizes for a publish. Any relevant change flips the key.
         /// </summary>
+        private static string HookStat(string path)
+        {
+            if (path.Length == 0) return "-";
+            var fi = new FileInfo(path);
+            return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : "missing";
+        }
+
         private string ComputeCacheKey(string loaderSrc, string eventHolderSrc, string rollupBundle)
         {
             var sb = new StringBuilder();

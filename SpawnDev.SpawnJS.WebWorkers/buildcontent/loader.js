@@ -12,6 +12,10 @@ import './spawndev.spawnjs.webworkers.event-holder.js';
 
 import { dotnet } from './_framework/dotnet.js';
 
+// The app's boot hook (MSBuild SpawnJSBootHook), staged by the bundle task: the app's configureBoot re-exported, or
+// `configureBoot = undefined` when the app has none.
+import { configureBoot } from './spawnjs-boot-hook.js';
+
 // Asset URLs (assemblies, dotnet.native.wasm, ICU .dat) are supplied by the bundle's
 // frameworkAssetsPlugin as `new URL('_framework/<name>', import.meta.url)` - i.e. resolved
 // against THIS bundle's own location, pointing at the existing _framework output that ships
@@ -39,6 +43,16 @@ async function boot() {
     if (isServiceWorkerScope && globalThis.caches) builder = builder.withResourceLoader(cacheFirstResourceLoader);
     let runtime;
     try {
+        // The app's hook runs in EVERY scope this bundle boots in (window, dedicated/shared/service worker) and last,
+        // so a resource loader it installs replaces the ServiceWorker cache-first one above. It may return a new
+        // builder (or a promise of one); returning nothing keeps the builder it was given.
+        if (typeof configureBoot === 'function') {
+            builder = (await configureBoot(builder, {
+                scope: globalThis.constructor?.name || 'Window',
+                isServiceWorker: isServiceWorkerScope,
+                defaultResourceLoader: isServiceWorkerScope && globalThis.caches ? cacheFirstResourceLoader : undefined,
+            })) || builder;
+        }
         runtime = await builder.create();
     } catch (err) {
         if (isServiceWorkerScope && globalThis.ReleaseMissedServiceWorkerEvents) globalThis.ReleaseMissedServiceWorkerEvents(err);

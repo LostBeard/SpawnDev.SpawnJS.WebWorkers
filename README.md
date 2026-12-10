@@ -160,6 +160,27 @@ Because the app boots through the bundle, point your `index.html` module script 
 <script type="module" src="main.module.js"></script>
 ```
 
+### Hooking the boot (resource loader)
+
+Set `<SpawnJSBootHook>boot-hook.js</SpawnJSBootHook>` to a JS module of your app that exports `configureBoot(builder, info)`. The
+bundle calls it before the runtime is created, in the window **and in every worker** (a worker boots the same bundle), so one
+hook covers every scope. Return the builder; `builder.withResourceLoader(...)` takes over how boot files are fetched:
+
+```js
+// boot-hook.js
+export function configureBoot(builder, info) {
+    // info.scope: "Window", "DedicatedWorkerGlobalScope", ...; info.defaultResourceLoader: the ServiceWorker cache-first loader
+    return builder.withResourceLoader((type, name, defaultUri, integrity, behavior) => {
+        if (type === "dotnetjs" || String(behavior || "").startsWith("js-module")) return undefined;   // JS modules: default path
+        return fetch(defaultUri, { integrity })
+            .then(r => r.ok ? r : fetch(defaultUri, { integrity, cache: "reload" }));   // one retry past the HTTP cache
+    });
+}
+```
+
+Returning `undefined` from the loader keeps the default fetch for that file; returning a `Response` promise replaces it (fetch a
+`.gz` copy and inflate it with `DecompressionStream`, check your own integrity, ...). 2.2.10+.
+
 ### Opting out
 
 Set `<SpawnJSWebWorkersClassicBundle>false</SpawnJSWebWorkersClassicBundle>` to skip the bundle build (already the default for apps that ship `blazor.webassembly.js`). For plain .Net WASM the app is then a normal (non-bundler-friendly) app and worker creation falls back to `spawndev.spawnjs.webworkers.dotnet.module.js`, which only works when asset fingerprinting is off.
