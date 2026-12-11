@@ -2,7 +2,9 @@
 
 All notable changes to SpawnDev.SpawnJS.WebWorkers.
 
-## 2.2.10 - unreleased
+## 2.2.10 - 2026-12-11 - SpawnJSBootHook; JS initializers in the bundle; SpawnDev.SpawnJS 3.0.14
+
+- Depends on SpawnDev.SpawnJS 3.0.14 (was 3.0.13).
 
 - **FIX: an app referencing a package with a JS initializer (`*.lib.module.js`) failed to build the bundle** ("statically
   imports 1 file(s) that were not produced by this build", Lore with SpawnDev.Blazor.BootRecovery). The build bundle staged

@@ -4,8 +4,8 @@
 		<TargetFrameworks>net10.0</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<Version>2.2.9</Version>
-		<PackageReleaseNotes>v2.2.9 - Depends on SpawnDev.SpawnJS 3.0.13. Full history: CHANGELOG.md</PackageReleaseNotes>
+		<Version>2.2.10</Version>
+		<PackageReleaseNotes>v2.2.10 - SpawnJSBootHook (an app configureBoot runs in the window and every worker); fix: a package with a JS initializer (lib.module.js) no longer breaks the bundle; SpawnDev.SpawnJS 3.0.14. Full history: CHANGELOG.md</PackageReleaseNotes>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<EmbedAllSources>true</EmbedAllSources>
@@ -86,7 +86,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="SpawnDev.SpawnJS" Version="3.0.13" />
+		<PackageReference Include="SpawnDev.SpawnJS" Version="3.0.14" />
 	</ItemGroup>
 	
 	<PropertyGroup>
