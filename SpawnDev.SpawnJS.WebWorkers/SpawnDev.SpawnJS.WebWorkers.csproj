@@ -86,7 +86,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="SpawnDev.SpawnJS" Version="3.0.14" />
+		<PackageReference Include="SpawnDev.SpawnJS" Version="3.0.17" />
 	</ItemGroup>
 	
 	<PropertyGroup>

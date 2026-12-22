@@ -25,6 +25,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.Demo.Tests
             typeof(WebWorkerRoundTripTests),
             typeof(OPFSInPlaceConcurrencyTests),
             typeof(OPFSStreamLayoutTests),
+            typeof(OPFSSyncStreamOffsetTests),
             typeof(SubtleDigestCostTests),
             typeof(WebWorkerReflectionPathTests),
             typeof(BootHookTests),
