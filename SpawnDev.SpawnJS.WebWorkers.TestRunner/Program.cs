@@ -157,16 +157,34 @@ static async Task<(Process?, string)> StartServerAsync(string demoProject, strin
     var urlFound = new TaskCompletionSource<string>();
     // the Demo prints "App url: ..."; a Blazor app's dev server prints "Now listening on: ..."
     var appUrl = new Regex(@"(?:App url|Now listening on):\s*(http://\S+)", RegexOptions.IgnoreCase);
+    var output = new List<string>();
+    void Keep(string? line)
+    {
+        if (line == null) return;
+        lock (output) output.Add(line);
+    }
     process.OutputDataReceived += (_, e) =>
     {
+        Keep(e.Data);
         if (e.Data == null) return;
         var match = appUrl.Match(e.Data);
         if (match.Success) urlFound.TrySetResult(match.Groups[1].Value);
     };
+    process.ErrorDataReceived += (_, e) => Keep(e.Data);
     process.BeginOutputReadLine();
     process.BeginErrorReadLine();
 
-    var completed = await Task.WhenAny(urlFound.Task, Task.Delay(TimeSpan.FromMinutes(3)));
+    // a failed build ends the process: report it now, with its errors, instead of waiting for a url that cannot come
+    var completed = await Task.WhenAny(urlFound.Task, process.WaitForExitAsync(), Task.Delay(TimeSpan.FromMinutes(3)));
+    if (completed != urlFound.Task)
+    {
+        Console.Error.WriteLine(process.HasExited ? $"dotnet run exited with {process.ExitCode} before it served the demo:" : "no app url after 3 minutes; last output:");
+        lock (output)
+        {
+            var errors = output.Where(l => l.Contains(": error ")).Distinct().ToList();
+            foreach (var line in errors.Count > 0 ? errors : output.TakeLast(20)) Console.Error.WriteLine("  " + line);
+        }
+    }
     return (process, completed == urlFound.Task ? urlFound.Task.Result : "");
 }
 
