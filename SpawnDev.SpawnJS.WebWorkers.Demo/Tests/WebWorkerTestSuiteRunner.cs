@@ -23,6 +23,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.Demo.Tests
         {
             typeof(WebWorkerSerializationTests),
             typeof(WebWorkerRoundTripTests),
+            typeof(LostMessageTests),
             typeof(OPFSInPlaceConcurrencyTests),
             typeof(OPFSStreamLayoutTests),
             typeof(OPFSSyncStreamOffsetTests),

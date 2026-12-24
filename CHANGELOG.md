@@ -7,6 +7,10 @@ All notable changes to SpawnDev.SpawnJS.WebWorkers.
 - Depends on SpawnDev.SpawnJS 3.0.17 (was 3.0.14). It fixes synchronous OPFS reads and writes in a dedicated worker:
   `Read` / `Write(byte[], offset, count)` of an `OPFSStream` on a sync access handle ignored offset and count. Test
   `OPFSStream_SyncReadWrite_UseOffsetAndCount_InDedicatedWorker`.
+- Fixed: a call whose message or answer the browser could not read at the other end ("messageerror") waited forever. It fails with a `MessageLostException` now, and other calls go on. That happens when an
+  argument or a result cannot go to that kind of instance (a `SharedArrayBuffer` to a shared worker), and in Firefox, rarely, without a reason (found by Lore in SpawnJS's `OPFSRangeReader`). Messages without
+  an answer (events, progress of an `Action`, a cancellation) can still get lost; the console says so.
+- Fixed: a call whose result cannot be sent at all (a function, for example) waited forever too. It fails with the browser's reason.
 
 ## 2.2.10 - 2026-12-11 - SpawnJSBootHook; JS initializers in the bundle; SpawnDev.SpawnJS 3.0.14
 
