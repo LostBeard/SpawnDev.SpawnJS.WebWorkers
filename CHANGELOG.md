@@ -2,7 +2,7 @@
 
 All notable changes to SpawnDev.SpawnJS.WebWorkers.
 
-## 2.2.11 - unreleased
+## 2.2.11 - 2026-12-24
 
 - Depends on SpawnDev.SpawnJS 3.0.20 (was 3.0.14). 3.0.17 fixed synchronous OPFS reads and writes in a dedicated worker:
   `Read` / `Write(byte[], offset, count)` of an `OPFSStream` on a sync access handle ignored offset and count. Test
