@@ -384,6 +384,36 @@ namespace SpawnDev.SpawnJS.WebWorkers.OPFS
                 if (hasHandle) _handleLimiter.Release();
             }
         }
+        /// <summary>
+        /// Whether this browser can send a file handle to a worker; null: not asked yet. Safari (26.4, 27) cannot: postMessage and structuredClone throw a DataCloneError (measured by Lore on 2026-12-24).
+        /// </summary>
+        internal static bool? HandlesCanBeSent { get; set; }
+        private async Task<long> OpenFile(FileSystemFileHandle fileHandle, bool truncate, CancellationToken cancellationToken)
+        {
+            if (!_supportSyncAccess)    // the file is opened in a worker
+            {
+                if (HandlesCanBeSent == null)
+                {
+                    try
+                    {
+                        JS!.CallVoid("structuredClone", fileHandle);
+                        HandlesCanBeSent = true;
+                    }
+                    catch { HandlesCanBeSent = false; }
+                }
+                if (HandlesCanBeSent == false)
+                {
+                    using var navigator = JS!.Get<Navigator>("navigator");
+                    using var storage = navigator.Storage;
+                    using var storageRoot = await storage.GetDirectory();
+                    var names = await storageRoot.Resolve(fileHandle);
+                    if (names == null) throw new NotSupportedException($"{nameof(OPFSInPlaceStream)}: this browser cannot send file handles to a worker, and the file is not in the origin private file system, where the worker could open it by its path");
+                    var path = string.Join("/", names);
+                    return await WithHandle((h) => h.OpenAsync(path, truncate ? FileMode.Truncate : FileMode.Open), cancellationToken);
+                }
+            }
+            return await WithHandle((h) => h.OpenAsync(fileHandle, truncate), cancellationToken);
+        }
         private async Task OpenPathInternal(FileSystemDirectoryHandle root, string path, FileMode fileMode, FileAccess fileAccess, CancellationToken cancellationToken = default)
         {
             switch (fileAccess)
@@ -463,7 +493,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.OPFS
             {
                 throw new FileNotFoundException();
             }
-            _length = await WithHandle((h) => h.OpenAsync(fileHandle, truncate), cancellationToken);
+            _length = await OpenFile(fileHandle, truncate, cancellationToken);
             IsOpen = true;
             // if FileMode is append seek to the end of the file
             _position = seekToEnd ? _length : 0;
@@ -552,7 +582,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.OPFS
             {
                 throw new FileNotFoundException();
             }
-            _length = await WithHandle((h) => h.OpenAsync(fileHandle, truncate), cancellationToken);
+            _length = await OpenFile(fileHandle, truncate, cancellationToken);
             IsOpen = true;
             // if FileMode is append seek to the end of the file
             _position = seekToEnd ? _length : 0;
@@ -613,7 +643,7 @@ namespace SpawnDev.SpawnJS.WebWorkers.OPFS
                     seekToEnd = true;
                     break;
             }
-            _length = await WithHandle((h) => h.OpenAsync(fileHandle, truncate), cancellationToken);
+            _length = await OpenFile(fileHandle, truncate, cancellationToken);
             IsOpen = true;
             // if FileMode is append seek to the end of the file
             _position = seekToEnd ? _length : 0;

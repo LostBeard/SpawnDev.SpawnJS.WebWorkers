@@ -54,14 +54,14 @@ namespace SpawnDev.SpawnJS.WebWorkers.Demo.Tests
 
         static string NewName() => $"inplace-concurrency-{Guid.NewGuid():N}.bin";
 
-        static async Task RemoveQuietlyAsync(string name)
+        static async Task RemoveQuietlyAsync(string name, bool recursive = false)
         {
             try
             {
                 using var navigator = JS.Get<Navigator>("navigator");
                 using var storage = navigator.Storage;
                 using var root = await storage.GetDirectory();
-                await root.RemoveEntry(name);
+                await root.RemoveEntry(name, recursive);
             }
             catch { /* best effort cleanup */ }
         }
@@ -136,6 +136,63 @@ namespace SpawnDev.SpawnJS.WebWorkers.Demo.Tests
                         $"b.Position={b.Position} (expected {6L * Block})");
             }
             finally { await RemoveQuietlyAsync(name); }
+        }
+
+        /// <summary>
+        /// Safari cannot send a file handle to a worker: the stream gives the worker the file's path there. The same must come out as with a handle, in a sub directory too.
+        /// </summary>
+        [WebWorkerTest(Timeout = 60000)]
+        public async Task ABrowserThatCannotSendHandles_OpensByPathTest()
+        {
+            SkipIfUnsupported();
+            var folder = NewName();
+            using var navigator = JS.Get<Navigator>("navigator");
+            using var storage = navigator.Storage;
+            using var root = await storage.GetDirectory();
+            using var inner = await root.GetPathDirectoryHandle($"{folder}/inner", true);
+            // as in Safari: a handle is refused wherever it is sent. The stream has to find that out for itself
+            const string likeSafari = "(() => { const has = (v, d) => v instanceof FileSystemHandle || (d < 6 && v && typeof v === 'object' && !ArrayBuffer.isView(v) && Object.values(v).some(o => has(o, d + 1)));"
+                + " const no = v => { if (has(v, 0)) throw new DOMException('The object can not be cloned.', 'DataCloneError'); }; const undo = [];"
+                + " for (const p of [self.Worker && Worker.prototype, MessagePort.prototype].filter(o => o)) { const send = p.postMessage; p.postMessage = function (v, ...a) { no(v); return send.call(this, v, ...a); }; undo.push(() => { p.postMessage = send; }); }"
+                + " const clone = self.structuredClone; self.structuredClone = (v, ...a) => { no(v); return clone(v, ...a); }; undo.push(() => { self.structuredClone = clone; });"
+                + " self.__asBefore = () => { undo.forEach(u => u()); delete self.__asBefore; }; })()";
+            var before = OPFSInPlaceStream.HandlesCanBeSent;
+            JS.CallVoid("eval", likeSafari);
+            try
+            {
+                OPFSInPlaceStream.HandlesCanBeSent = null;
+                using (var w = await OPFSInPlaceStream.OpenPath(root, $"{folder}/inner/a", FileMode.Create, FileAccess.ReadWrite))
+                {
+                    await WriteAtAsync(w, 0, BlockOf(1));
+                    await WriteAtAsync(w, Block, BlockOf(2));
+                    await w.FlushAsync();
+                }
+                if (OPFSInPlaceStream.HandlesCanBeSent != false) throw new Exception("the stream did not notice that handles cannot be sent");
+                using (var r = await OPFSInPlaceStream.Open(inner!, "a", FileMode.Open, FileAccess.Read))
+                {
+                    if (r.Length != 2L * Block) throw new Exception($"Open: {r.Length} bytes in the file, {2L * Block} expected");
+                    r.Seek(Block, SeekOrigin.Begin);
+                    using var read = await r.ReadUint8ArrayAsync(Block);
+                    AssertAllBytes(read.ReadBytes(), 2, "Open, the second block");
+                }
+                using var handle = await inner!.GetFileHandle("a");
+                using (var t = (OPFSInPlaceStream)await handle.OpenInPlaceStream(FileMode.Truncate, FileAccess.ReadWrite))
+                {
+                    if (t.Length != 0) throw new Exception($"Truncate: {t.Length} bytes in the file");
+                    await WriteAtAsync(t, 0, BlockOf(3));
+                    await t.FlushAsync();
+                }
+                using var stored = await handle.GetFile();
+                using var bytes = await stored.ArrayBuffer();
+                AssertAllBytes(bytes.ReadBytes(), 3, "the file at the end");
+                if (bytes.ByteLength != Block) throw new Exception($"{bytes.ByteLength} bytes in the file at the end, {Block} expected");
+            }
+            finally
+            {
+                JS.CallVoid("__asBefore");
+                OPFSInPlaceStream.HandlesCanBeSent = before;
+                await RemoveQuietlyAsync(folder, true);
+            }
         }
 
         /// <summary>

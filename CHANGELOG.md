@@ -7,6 +7,8 @@ All notable changes to SpawnDev.SpawnJS.WebWorkers.
 - Depends on SpawnDev.SpawnJS 3.0.20 (was 3.0.14). 3.0.17 fixed synchronous OPFS reads and writes in a dedicated worker:
   `Read` / `Write(byte[], offset, count)` of an `OPFSStream` on a sync access handle ignored offset and count. Test
   `OPFSStream_SyncReadWrite_UseOffsetAndCount_InDedicatedWorker`. 3.0.20 fixes files written in Safari and reads that never ended in Firefox.
+- Fixed: `OPFSInPlaceStream` (and `OpenInPlaceStream`, `OpenInPlacePathStream`) could not open a file from a page in Safari, which cannot send a file handle to a worker (`DataCloneError`, found by Lore).
+  The worker gets the file's path there. Test `ABrowserThatCannotSendHandles_OpensByPathTest`.
 - Fixed: a call whose message or answer the browser could not read at the other end ("messageerror") waited forever. It fails with a `MessageLostException` now, and other calls go on. That happens when an
   argument or a result cannot go to that kind of instance (a `SharedArrayBuffer` to a shared worker), and in Firefox, rarely, without a reason (found by Lore in SpawnJS's `OPFSRangeReader`). Messages without
   an answer (events, progress of an `Action`, a cancellation) can still get lost; the console says so.
