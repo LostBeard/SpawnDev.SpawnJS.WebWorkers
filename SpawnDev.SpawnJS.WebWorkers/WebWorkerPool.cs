@@ -174,22 +174,7 @@ namespace SpawnDev.SpawnJS.WebWorkers
         /// Disposes a worker and start a new one
         /// </summary>
         /// <param name="worker"></param>
-        public void DisposeWorker(WebWorker worker)
-        {
-            if (!_workers.Contains(worker)) return;
-            _workers.Remove(worker);
-            worker.OnDisposing -= Worker_OnDisposing;
-            worker.OnLocked -= Worker_OnLocked;
-            worker.OnUnlocked -= Worker_OnUnlocked;
-            if (!worker.IsDisposing)
-            {
-                worker.Dispose();
-            }
-            if (!IsDisposed && ReplaceDisposedWorkers && _workers.Count < _PoolSize)
-            {
-                _ = AddWorker();
-            }
-        }
+        public void DisposeWorker(WebWorker worker) => DisposeWorker(worker, ReplaceDisposedWorkers);
         /// <summary>
         /// Disposes a worker and, optionally, starts a new one if less than WorkerCount &lt; PoolSize
         /// </summary>
@@ -199,6 +184,12 @@ namespace SpawnDev.SpawnJS.WebWorkers
         {
             if (!_workers.Contains(worker)) return;
             _workers.Remove(worker);
+            // an idle one must not get the next call
+            for (int i = IdleWebWorkers.Count; i > 0; i--)
+            {
+                var idle = IdleWebWorkers.Dequeue();
+                if (idle != worker) IdleWebWorkers.Enqueue(idle);
+            }
             worker.OnDisposing -= Worker_OnDisposing;
             worker.OnLocked -= Worker_OnLocked;
             worker.OnUnlocked -= Worker_OnUnlocked;
@@ -305,6 +296,7 @@ namespace SpawnDev.SpawnJS.WebWorkers
         /// <exception cref="Exception"></exception>
         public async Task<WebWorker> GetWorkerAsync(CancellationToken cancellationToken)
         {
+            if (IsDisposed) throw new ObjectDisposedException(nameof(WebWorkerPool));
             if (!WebWorkerService.WebWorkerSupported)
             {
                 // Fallbacks are not used when directly requesting a WebWorker from the pool
@@ -371,7 +363,12 @@ namespace SpawnDev.SpawnJS.WebWorkers
             var worker = WebWorkerService.GetWebWorkerSync();
             if (worker == null) return;
             _workers.Add(worker);
-            await worker.WhenReady;
+            try { await worker.WhenReady; }
+            catch (ObjectDisposedException)
+            {
+                _workers.Remove(worker);    // disposed before it was ready
+                return;
+            }
             worker.OnDisposing += Worker_OnDisposing;
             worker.OnLocked += Worker_OnLocked;
             worker.OnUnlocked += Worker_OnUnlocked;
@@ -386,7 +383,7 @@ namespace SpawnDev.SpawnJS.WebWorkers
 
         private void Worker_OnDisposing(WebWorker worker)
         {
-            ReleaseWorker(worker);
+            DisposeWorker(worker);
         }
 
         private void Worker_OnLocked(AsyncCallDispatcher obj)
@@ -447,12 +444,13 @@ namespace SpawnDev.SpawnJS.WebWorkers
             IsDisposed = true;
             if (disposing)
             {
-                _SetWorkerCountLock.Dispose();
                 var workers = _workers.ToArray();
                 foreach (var w in workers)
                 {
                     DisposeWorker(w);
                 }
+                // no worker comes any more for those who wait for one
+                while (JobQueue.TryDequeue(out var job)) job.TrySetException(new ObjectDisposedException(nameof(WebWorkerPool)));
             }
         }
         public override Task CreateService(ConstructorInfo constructorInfo, Type? serviceType, object[]? args)

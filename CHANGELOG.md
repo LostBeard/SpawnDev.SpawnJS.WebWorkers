@@ -11,6 +11,10 @@ All notable changes to SpawnDev.SpawnJS.WebWorkers.
   argument or a result cannot go to that kind of instance (a `SharedArrayBuffer` to a shared worker), and in Firefox, rarely, without a reason (found by Lore in SpawnJS's `OPFSRangeReader`). Messages without
   an answer (events, progress of an `Action`, a cancellation) can still get lost; the console says so.
 - Fixed: a call whose result cannot be sent at all (a function, for example) waited forever too. It fails with the browser's reason.
+- Fixed: calls that were waiting when their worker (or other instance) was disposed waited forever, also calls to a worker that was still starting. They fail with an
+  `ObjectDisposedException` now, and so does a call made after that, and `WhenReady`.
+- Fixed in `WebWorkerPool`: an idle worker that was disposed (`DisposeWorker`, or its own `Dispose`) stayed in the pool, and the next call went to it and never ended. Calls that wait for a free worker
+  when the pool is disposed fail with an `ObjectDisposedException`; they waited forever too.
 
 ## 2.2.10 - 2026-12-11 - SpawnJSBootHook; JS initializers in the bundle; SpawnDev.SpawnJS 3.0.14
 
